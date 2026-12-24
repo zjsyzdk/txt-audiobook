@@ -1,5 +1,8 @@
 # TXT 小说转有声书
 
+[![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![License](https://img.shields.io/github/license/zjsyzdk/txt-audiobook)](LICENSE)
+
 把 TXT 小说变成可以听的整章音频：自动切章、自动拆剧本、给每个角色分配不同音色，并同步生成 LRC 字幕。全部在本机跑，用一个网页界面操作。
 
 底层语音合成用 [edge-tts](https://github.com/rany2/edge-tts)（微软 Edge 的在线神经音色），免费、无需 API Key，但有网络要求。
