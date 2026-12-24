@@ -43,6 +43,8 @@ python -m pip install -r requirements.txt
 python app.py
 ```
 
+Windows 用户也可以直接双击 `启动有声小说.bat`，效果相同（自动选好 Python、启动服务并打开浏览器）。
+
 浏览器会自动打开 http://127.0.0.1:8765 ，或手动访问。
 
 3. 操作流程：
