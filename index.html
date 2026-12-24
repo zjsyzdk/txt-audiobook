@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TXT 小说转有声书</title>
+<style>
+  :root{
+    --paper:#f6f3ee;
+    --card:#fffdfa;
+    --ink:#23201c;
+    --ink-2:#5d564d;
+    --ink-3:#948c81;
+    --line:#e5ded3;
+    --brass:#a86b33;
+    --brass-soft:#f0e2d2;
+    --green:#3f7d59;
+    --red:#b0473f;
+    --radius:12px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    background:var(--paper);color:var(--ink);
+    font-family:"Segoe UI","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+    font-size:14px;line-height:1.55;
+    display:flex;flex-direction:column;overflow:hidden;
+  }
+  button,input,select{font-family:inherit;font-size:inherit;color:inherit}
+  button{cursor:pointer;border:none;background:none}
+  ::-webkit-scrollbar{width:9px;height:9px}
+  ::-webkit-scrollbar-thumb{background:#d6cec1;border-radius:6px}
+  ::-webkit-scrollbar-thumb:hover{background:#c2b8a8}
+  ::-webkit-scrollbar-track{background:transparent}
+
+  .topbar{display:flex;align-items:center;gap:14px;padding:12px 20px;border-bottom:1px solid var(--line);background:var(--card)}
+  .brand{display:flex;align-items:baseline;gap:10px}
+  .brand h1{font-family:"Songti SC","SimSun",serif;font-size:19px;font-weight:700;letter-spacing:.5px}
+  .brand span{font-size:12px;color:var(--ink-3)}
+  .topbar .spacer{flex:1}
+  .dot{width:7px;height:7px;border-radius:50%;background:#c9c1b5;display:inline-block;margin-right:6px}
+  .dot.on{background:var(--green);box-shadow:0 0 0 3px rgba(63,125,89,.15)}
+  .status-text{font-size:12.5px;color:var(--ink-2)}
+
+  .app{flex:1;display:grid;grid-template-columns:262px minmax(0,1fr) 328px;min-height:0}
+  .col{min-height:0;display:flex;flex-direction:column;overflow:hidden}
+  .col.sidebar{border-right:1px solid var(--line);background:var(--card)}
+  .col.panel{border-left:1px solid var(--line);background:var(--card)}
+  .col-head{display:flex;align-items:center;justify-content:space-between;padding:12px 16px 8px;
+    font-size:12px;letter-spacing:.12em;color:var(--ink-3);text-transform:uppercase}
+  .scroll{overflow-y:auto;min-height:0;flex:1;padding-bottom:16px}
+
+  .book{margin:2px 10px;padding:10px 12px;border-radius:10px;cursor:pointer;border:1px solid transparent;transition:background .15s,border-color .15s}
+  .book:hover{background:#f4efe7}
+  .book.active{background:var(--brass-soft);border-color:#e0c9ad}
+  .book .title{font-weight:600;font-size:13.5px;word-break:break-all;line-height:1.4}
+  .book .meta{font-size:11.5px;color:var(--ink-3);margin-top:3px;display:flex;gap:8px;flex-wrap:wrap}
+  .book .bar{height:3px;border-radius:2px;background:#eae3d8;margin-top:7px;overflow:hidden}
+  .book .bar i{display:block;height:100%;background:var(--green);width:0}
+
+  .main-head{padding:14px 20px 10px;border-bottom:1px solid var(--line)}
+  .main-head h2{font-family:"Songti SC","SimSun",serif;font-size:17px;font-weight:700;word-break:break-all}
+  .main-head .meta{font-size:12.5px;color:var(--ink-2);margin-top:5px;display:flex;gap:14px;flex-wrap:wrap}
+  .toolbar{display:flex;align-items:center;gap:8px;padding:10px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .chip{padding:5px 11px;border-radius:999px;border:1px solid var(--line);background:#fff;
+    font-size:12.5px;color:var(--ink-2);transition:.15s}
+  .chip:hover{border-color:#cbbca7;color:var(--ink)}
+  .chip.primary{background:var(--brass);border-color:var(--brass);color:#fff;font-weight:600}
+  .chip.primary:hover{background:#955e2b;color:#fff}
+  .count-pick{font-size:12.5px;color:var(--ink-3);margin-left:auto}
+  .range-pick{font-size:12.5px;color:var(--ink-2);display:flex;align-items:center;gap:5px}
+  .range-pick input{width:58px;padding:4px 6px;border-radius:7px;border:1px solid var(--line);
+    background:#fff;font-size:12.5px;text-align:center;font-variant-numeric:tabular-nums}
+  .range-pick input:focus{outline:none;border-color:var(--brass)}
+
+  .rows{overflow-y:auto;flex:1;min-height:0}
+  .row{display:grid;grid-template-columns:26px 52px minmax(0,1fr) 92px 66px 34px;
+    align-items:center;gap:8px;padding:8px 20px;border-bottom:1px solid #f0eae0}
+  .row:hover{background:#faf7f2}
+  .row.current{background:#fdf3e7}
+  .row input[type=checkbox]{width:15px;height:15px;accent-color:var(--brass);cursor:pointer}
+  .row .idx{font-variant-numeric:tabular-nums;font-size:12px;color:var(--ink-3);text-align:right}
+  .row .name{font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+  .row .name:hover{color:var(--brass);text-decoration:underline}
+  .row .len{font-size:11.5px;color:var(--ink-3);text-align:right;font-variant-numeric:tabular-nums}
+  .badge{font-size:11.5px;padding:2px 8px;border-radius:999px;text-align:center;white-space:nowrap}
+  .b-wait{background:#f1eee8;color:#8b8477}
+  .b-done{background:#e5f1e9;color:var(--green)}
+  .b-skip{background:#eef1f6;color:#5b6b86}
+  .b-fail{background:#fbe9e7;color:var(--red)}
+  .b-run{background:#f7ead7;color:var(--brass)}
+  .play{width:26px;height:26px;border-radius:50%;background:#f1ece3;color:var(--ink-2);
+    display:flex;align-items:center;justify-content:center;font-size:11px;transition:.15s}
+  .play:hover{background:var(--brass);color:#fff}
+  .play.off{opacity:.25;pointer-events:none}
+
+  .panel .scroll{padding:0 16px 24px}
+  .field{margin-bottom:16px}
+  .field label{display:block;font-size:12.5px;color:var(--ink-2);margin-bottom:7px;font-weight:600}
+  .field .hint{font-size:11.5px;color:var(--ink-3);font-weight:400;margin-left:6px}
+  select{width:100%;padding:9px 10px;border-radius:9px;border:1px solid var(--line);background:#fff;appearance:none;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M0 0l5 6 5-6z' fill='%23948c81'/></svg>");
+    background-repeat:no-repeat;background-position:right 11px center}
+  select:focus{outline:none;border-color:var(--brass)}
+  input[type=range]{width:100%;accent-color:var(--brass);height:22px}
+  .range-row{display:flex;justify-content:space-between;font-size:11.5px;color:var(--ink-3);margin-top:-2px}
+  .val{color:var(--brass);font-weight:700;font-variant-numeric:tabular-nums}
+  .switch{display:flex;align-items:center;gap:9px;font-size:13px;color:var(--ink);cursor:pointer;padding:4px 0}
+  .switch input{width:15px;height:15px;accent-color:var(--brass)}
+  .btn-row{display:grid;gap:8px;margin-top:6px}
+  .btn{padding:10px 14px;border-radius:10px;font-weight:600;font-size:13.5px;
+    border:1px solid var(--line);background:#fff;transition:.15s;text-align:center}
+  .btn:hover{border-color:#cbbca7}
+  .btn.go{background:var(--brass);border-color:var(--brass);color:#fff}
+  .btn.go:hover{background:#955e2b}
+  .btn.stop{background:#fff;border-color:#e3c8c5;color:var(--red)}
+  .btn.stop:hover{background:#fdf1f0}
+  .btn.small{padding:6px 10px;border-radius:8px;font-size:12.5px;font-weight:500}
+  .btn.off{opacity:.4;pointer-events:none}
+  .btn:disabled{opacity:.45;pointer-events:none}
+  .cast-teaser{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fbf8f3;font-size:12.5px;color:var(--ink-2);margin-bottom:14px}
+  .cast-teaser b{color:var(--ink)}
+  .cast-teaser .btn{margin-top:8px;width:100%}
+
+  .footer{border-top:1px solid var(--line);background:var(--card);padding:10px 20px 12px}
+  .prog{height:6px;border-radius:4px;background:#ece6dc;overflow:hidden}
+  .prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#c98d4e,var(--brass));transition:width .4s}
+  .footer .line{display:flex;justify-content:space-between;gap:16px;font-size:12.5px;color:var(--ink-2);margin-top:7px}
+  .footer .err{color:var(--red);font-size:12px;margin-top:4px;max-height:32px;overflow:auto}
+
+  .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);opacity:0;
+    background:#23201c;color:#fff;padding:9px 16px;border-radius:9px;font-size:13px;
+    transition:.25s;pointer-events:none;z-index:1200;max-width:70vw}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .empty{padding:40px 22px;text-align:center;color:var(--ink-3);font-size:13px;line-height:1.9}
+
+  /* ---------- 弹窗 ---------- */
+  .modal{position:fixed;inset:0;background:rgba(35,32,28,.42);display:none;z-index:1000;
+    align-items:center;justify-content:center;padding:28px}
+  .modal.open{display:flex}
+  .modal-box{background:var(--card);border-radius:16px;width:min(980px,100%);max-height:100%;
+    display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 60px -20px rgba(35,32,28,.5)}
+  .modal-box.narrow{width:min(760px,100%)}
+  .modal-head{display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line)}
+  .modal-head h3{font-family:"Songti SC","SimSun",serif;font-size:16px;font-weight:700}
+  .modal-head .sub{font-size:12px;color:var(--ink-3)}
+  .modal-head .close{margin-left:auto;font-size:18px;color:var(--ink-3);padding:2px 8px;border-radius:8px}
+  .modal-head .close:hover{background:#f1ece3;color:var(--ink)}
+  .modal-body{overflow:auto;padding:0 0 16px}
+  .modal-foot{display:flex;align-items:center;gap:10px;padding:12px 20px;border-top:1px solid var(--line);background:#fbf8f3}
+  .modal-foot .tip{font-size:12px;color:var(--ink-3);flex:1}
+
+  .cast-toolbar{display:grid;grid-template-columns:1fr 1fr auto;gap:12px;padding:14px 20px 10px;align-items:end}
+  .cast-toolbar .field{margin:0}
+  .cast-table{width:100%;border-collapse:collapse;font-size:13px}
+  .cast-table th{position:sticky;top:0;background:var(--card);text-align:left;font-weight:600;
+    font-size:11.5px;letter-spacing:.08em;color:var(--ink-3);padding:8px 20px;border-bottom:1px solid var(--line);z-index:2}
+  .cast-table td{padding:7px 20px;border-bottom:1px solid #f0eae0;vertical-align:middle}
+  .cast-table tr:hover td{background:#faf7f2}
+  .cast-table td.c-name{font-weight:600;white-space:nowrap}
+  .cast-table td.c-name .lock{font-size:10px;color:var(--brass);margin-left:5px}
+  .cast-table select{padding:5px 8px;font-size:12.5px;border-radius:7px}
+  .cast-table td.c-count{color:var(--ink-3);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+  .cast-table td.c-act{white-space:nowrap;text-align:right}
+  .mini{font-size:12px;padding:4px 9px;border-radius:7px;border:1px solid var(--line);background:#fff;color:var(--ink-2)}
+  .mini:hover{border-color:var(--brass);color:var(--brass)}
+  .mini.on{background:var(--brass-soft);border-color:#e0c9ad;color:var(--brass)}
+  .row-ignored td{opacity:.5}
+
+  .script-line{display:grid;grid-template-columns:110px minmax(0,1fr);gap:12px;padding:7px 20px;border-bottom:1px solid #f4efe7}
+  .tag{font-size:12px;padding:2px 8px;border-radius:999px;text-align:center;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis;align-self:start;margin-top:2px}
+  .script-line p{font-size:13.5px;line-height:1.75}
+  .narr p{color:var(--ink-2)}
+  .stage-note{font-size:12px;color:var(--ink-3);padding:10px 20px;background:#fbf8f3;border-bottom:1px solid var(--line)}
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">
+      <h1>TXT 小说转有声书</h1>
+      <span>剧本化 · 多角色配音 · 按章输出 MP3</span>
+    </div>
+    <div class="spacer"></div>
+    <div class="status-text"><span class="dot" id="dot"></span><span id="topStatus">就绪</span></div>
+  </div>
+
+  <div class="app">
+    <aside class="col sidebar">
+      <div class="col-head"><span>书架</span><button class="chip" id="refresh" style="padding:2px 9px;font-size:11.5px">刷新</button></div>
+      <div class="scroll" id="books"></div>
+    </aside>
+
+    <main class="col main">
+      <div class="main-head">
+        <h2 id="bookTitle">请选择左侧的一本书</h2>
+        <div class="meta" id="bookMeta"></div>
+      </div>
+      <div class="toolbar">
+        <button class="chip" id="selAll">全选</button>
+        <button class="chip" id="selNone">全不选</button>
+        <button class="chip" id="selMissing">仅未转换</button>
+        <span class="range-pick">第 <input type="number" id="fromCh" min="1" placeholder="起"> 到
+          <input type="number" id="toCh" min="1" placeholder="止"> 章</span>
+        <button class="chip" id="applyRange">按范围勾选</button>
+        <span class="count-pick" id="pickInfo">已选 0 章</span>
+      </div>
+      <div class="rows" id="rows"><div class="empty">把 TXT 小说放进本文件夹，点左侧“刷新”即可。</div></div>
+    </main>
+
+    <aside class="col panel">
+      <div class="col-head"><span>朗读设置</span></div>
+      <div class="scroll">
+        <div class="field">
+          <label class="switch"><input type="checkbox" id="multiVoice" checked>多角色配音 <span class="hint">旁白与角色分声</span></label>
+        </div>
+        <div class="field" id="voiceField">
+          <label>音色 <span class="hint" id="voiceHint">单角色模式使用</span></label>
+          <select id="voice"></select>
+        </div>
+        <div class="cast-teaser" id="castTeaser">
+          <span id="castSummary">还没识别角色</span>
+          <button class="btn small" id="openCast">管理角色配音</button>
+        </div>
+        <div class="field">
+          <label>语速 <span class="hint">数值越大读得越快</span></label>
+          <input type="range" id="rate" min="-40" max="60" step="5" value="0">
+          <div class="range-row"><span>慢</span><span class="val" id="rateVal">+0%</span><span>快</span></div>
+        </div>
+        <div class="field">
+          <label>音量</label>
+          <input type="range" id="volume" min="-50" max="50" step="5" value="0">
+          <div class="range-row"><span>小</span><span class="val" id="volumeVal">+0%</span><span>大</span></div>
+        </div>
+        <div class="field">
+          <label>音调 <span class="hint">正数更清亮</span></label>
+          <input type="range" id="pitch" min="-30" max="30" step="2" value="0">
+          <div class="range-row"><span>低</span><span class="val" id="pitchVal">+0Hz</span><span>高</span></div>
+        </div>
+        <div class="field">
+          <label class="switch"><input type="checkbox" id="onlyMissing" checked>只转换尚未生成的章节</label>
+          <label class="switch"><input type="checkbox" id="lrcChk" checked>同时生成 LRC 字幕</label>
+        </div>
+        <div class="btn-row">
+          <button class="btn" id="preview">试听当前音色</button>
+          <button class="btn go" id="start">开始转换</button>
+          <button class="btn stop" id="stop" disabled>停止</button>
+          <button class="btn" id="openDir">打开输出文件夹</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="footer">
+    <div class="prog"><i id="progBar"></i></div>
+    <div class="line"><span id="progText">等待开始</span><span id="progStat"></span></div>
+    <div class="err" id="errLine"></div>
+  </div>
+
+  <!-- 角色配音弹窗 -->
+  <div class="modal" id="castModal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>角色配音</h3>
+        <span class="sub" id="castSub"></span>
+        <button class="close" data-close="castModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="cast-toolbar">
+          <div class="field">
+            <label>旁白音色</label>
+            <select id="narrVoice"></select>
+          </div>
+          <div class="field">
+            <label>未识别角色音色</label>
+            <select id="unknownVoice"></select>
+          </div>
+          <button class="btn small" id="recast">重新识别角色</button>
+        </div>
+        <table class="cast-table">
+          <thead><tr><th>角色</th><th>性别</th><th>音色</th><th style="text-align:right">台词数</th><th style="text-align:right">操作</th></tr></thead>
+          <tbody id="castRows"></tbody>
+        </table>
+      </div>
+      <div class="modal-foot">
+        <span class="tip">改动会自动保存并记住，下次继续转换时沿用。改音色只影响之后新生成的章节。</span>
+        <button class="btn small" data-close="castModal">完成</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 剧本弹窗 -->
+  <div class="modal" id="scriptModal">
+    <div class="modal-box narrow">
+      <div class="modal-head">
+        <h3 id="scriptTitle">剧本</h3>
+        <span class="sub" id="scriptSub"></span>
+        <button class="close" data-close="scriptModal">✕</button>
+      </div>
+      <div class="modal-body" id="scriptBody"></div>
+      <div class="modal-foot">
+        <span class="tip">剧本由原文自动拆分：旁白 + 各角色对白，用于分配音色。</span>
+        <a class="btn small" id="downloadLrc" href="#" download>下载 LRC 字幕</a>
+        <a class="btn small" id="exportScript" href="#" download>下载本章剧本</a>
+        <button class="btn small" data-close="scriptModal">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+let books = [], chapters = [], currentBook = null, cast = null, voices = [], polling = null;
+const state = { running:false };
+(function loadPref(){
+  try{
+    const o = JSON.parse(localStorage.getItem('tts-settings') || '{}');
+    if (o.multiVoice !== undefined) $('#multiVoice').checked = o.multiVoice;
+    if (o.onlyMissing !== undefined) $('#onlyMissing').checked = o.onlyMissing;
+    if (o.lrc !== undefined) $('#lrcChk').checked = o.lrc;
+    if (o.rate !== undefined) $('#rate').value = o.rate;
+    if (o.volume !== undefined) $('#volume').value = o.volume;
+    if (o.pitch !== undefined) $('#pitch').value = o.pitch;
+    if (o.voice) localStorage.setItem('tts-voice', o.voice);
+  }catch(e){}
+})();
+const lastVoice = localStorage.getItem('tts-voice') || 'zh-CN-YunxiNeural';
+
+function toast(msg){
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._h); t._h = setTimeout(()=>t.classList.remove('show'), 2400);
+}
+const fmtSize = n => n > 1048576 ? (n/1048576).toFixed(1)+' MB' : Math.max(1,Math.round(n/1024))+' KB';
+const fmtDur = chars => {
+  const m = Math.round(chars/5.3/60);
+  return m >= 60 ? (m/60).toFixed(1)+' 小时' : (m||1)+' 分钟';
+};
+const fmtClock = s => {
+  const h = Math.floor(s/3600), m = Math.floor(s%3600/60);
+  return h ? `${h}时${m}分` : `${m}分${String(s%60).padStart(2,'0')}秒`;
+};
+const sign = v => (parseInt(v) >= 0 ? '+' : '') + v + '%';
+const escapeHtml = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function refreshSliderLabels(){
+  $('#rateVal').textContent = sign($('#rate').value);
+  $('#volumeVal').textContent = sign($('#volume').value);
+  $('#pitchVal').textContent = (($('#pitch').value >= 0 ? '+' : '') + $('#pitch').value + 'Hz');
+}
+function saveSettings(){
+  localStorage.setItem('tts-settings', JSON.stringify({
+    multiVoice: $('#multiVoice').checked, onlyMissing: $('#onlyMissing').checked, lrc: $('#lrcChk').checked,
+    rate: $('#rate').value, volume: $('#volume').value, pitch: $('#pitch').value, voice: $('#voice').value
+  }));
+  localStorage.setItem('tts-voice', $('#voice').value);
+}
+['rate','volume','pitch'].forEach(k => $('#'+k).addEventListener('input', ()=>{ refreshSliderLabels(); saveSettings(); }));
+['voice','onlyMissing','multiVoice','lrcChk'].forEach(k => $('#'+k).addEventListener('change', ()=>{
+  saveSettings();
+  if (k === 'multiVoice') syncMultiMode();
+}));
+refreshSliderLabels();
+
+function syncMultiMode(){
+  const on = $('#multiVoice').checked;
+  $('#voiceField').style.display = on ? 'none' : 'block';
+  $('#castTeaser').style.display = on ? 'block' : 'none';
+  if (on && currentBook) loadCast();
+}
+
+/* ---------------- 音色 ---------------- */
+async function loadVoices(){
+  try{
+    const d = await (await fetch('/api/voices')).json();
+    voices = d.voices || [];
+    const fill = (sel, value) => {
+      sel.innerHTML = voices.map(v => `<option value="${v.id}">${escapeHtml(v.label)}</option>`).join('');
+      if (value && voices.some(v => v.id === value)) sel.value = value;
+    };
+    fill($('#voice'), lastVoice);
+    if (voices.some(v => v.id === 'zh-CN-YunxiNeural')) $('#voice').value = localStorage.getItem('tts-voice') || 'zh-CN-YunxiNeural';
+    saveSettings();
+  }catch(e){ toast('音色列表加载失败'); }
+}
+function voiceSelect(selected, cls){
+  return `<select class="${cls||''}">${voices.map(v =>
+    `<option value="${v.id}" ${v.id === selected ? 'selected' : ''}>${escapeHtml(v.label)}</option>`).join('')}</select>`;
+}
+
+/* ---------------- 书籍 ---------------- */
+async function loadBooks(){
+  const box = $('#books');
+  try{
+    const d = await (await fetch('/api/books')).json();
+    books = d.books || [];
+    if (!books.length){ box.innerHTML = '<div class="empty">文件夹里还没有 TXT 小说</div>'; return; }
+    box.innerHTML = '';
+    books.forEach(b => {
+      const pct = b.chapters ? Math.round((b.done||0)/b.chapters*100) : 0;
+      const el = document.createElement('div');
+      el.className = 'book' + (currentBook && b.name === currentBook.name ? ' active' : '');
+      el.dataset.name = b.name;
+      el.innerHTML = `
+        <div class="title">${escapeHtml(b.name.replace(/\.txt$/i,''))}</div>
+        <div class="meta"><span>${b.chapters||0} 章</span><span>${fmtSize(b.size)}</span>
+          <span>${b.error ? '解析失败' : '预计 '+fmtDur(b.chars||0)}</span></div>
+        ${b.chapters ? `<div class="bar"><i style="width:${pct}%"></i></div>
+        <div class="meta"><span>已生成 ${b.done||0}/${b.chapters} 章</span></div>` : ''}`;
+      el.onclick = () => selectBook(b);
+      box.appendChild(el);
+    });
+  }catch(e){ box.innerHTML = '<div class="empty">读取失败：'+e+'</div>'; }
+}
+
+async function selectBook(b){
+  currentBook = b; cast = null;
+  $$('.book').forEach(el => el.classList.toggle('active', el.dataset.name === b.name));
+  $('#bookTitle').textContent = b.name.replace(/\.txt$/i,'');
+  $('#rows').innerHTML = '<div class="empty">正在解析章节…</div>';
+  $('#bookMeta').textContent = '';
+  try{
+    const d = await (await fetch('/api/chapters?name=' + encodeURIComponent(b.name))).json();
+    chapters = d.chapters;
+    $('#bookMeta').innerHTML =
+      `<span>${chapters.length} 章</span><span>${(d.total_chars/10000).toFixed(1)} 万字</span>
+       <span>预计 ${fmtDur(d.total_chars)}</span><span>编码 ${d.encoding}</span>`;
+    renderRows();
+    selectMissing();
+    if ($('#multiVoice').checked) loadCast();
+    else $('#castSummary').textContent = '多角色配音已关闭';
+  }catch(e){ $('#rows').innerHTML = '<div class="empty">解析失败：'+e+'</div>'; }
+}
+
+const statusMap = new Map();
+function renderRows(){
+  const box = $('#rows');
+  if (!chapters.length){ box.innerHTML = '<div class="empty">没有解析到章节</div>'; return; }
+  const frag = document.createDocumentFragment();
+  chapters.forEach(c => {
+    const row = document.createElement('div');
+    row.className = 'row'; row.dataset.i = c.index;
+    const st = c.exists ? 'done' : 'wait';
+    row.innerHTML = `
+      <input type="checkbox" data-i="${c.index}" ${c.exists?'':'checked'}>
+      <span class="idx">${c.index+1}</span>
+      <span class="name" data-i="${c.index}" title="点击查看剧本">${escapeHtml(c.title)}</span>
+      <span class="len">${c.chars} 字 · ${fmtDur(c.chars)}</span>
+      <span class="badge ${badgeClass(st)}">${badgeText(st)}</span>
+      <button class="play ${c.exists?'':'off'}" data-i="${c.index}" title="试听">▶</button>`;
+    frag.appendChild(row);
+  });
+  box.innerHTML = ''; box.appendChild(frag);
+  box.onclick = e => {
+    const p = e.target.closest('.play');
+    if (p) return playChapter(parseInt(p.dataset.i));
+    const n = e.target.closest('.name');
+    if (n) return openScript(parseInt(n.dataset.i));
+  };
+  box.onchange = e => { if (e.target.matches('input[type=checkbox]')) updatePick(); };
+  statusMap.clear();
+  updatePick();
+}
+function badgeClass(st){ return {ok:'b-done',done:'b-done',skipped:'b-skip',failed:'b-fail',running:'b-run'}[st] || 'b-wait'; }
+function badgeText(st){ return {ok:'已完成',done:'已存在',skipped:'已存在',failed:'失败',running:'合成中'}[st] || '待转换'; }
+function setRowStatus(i, st){
+  statusMap.set(i, st);
+  const row = document.querySelector(`.row[data-i="${i}"]`);
+  if (!row) return;
+  const b = row.querySelector('.badge');
+  b.className = 'badge ' + badgeClass(st); b.textContent = badgeText(st);
+  row.classList.toggle('current', st === 'running');
+  if (st === 'ok' || st === 'done' || st === 'skipped') row.querySelector('.play').classList.remove('off');
+}
+function playChapter(i){
+  const c = chapters[i]; if (!c) return;
+  const src = `/audio/${encodeURIComponent(currentBook.name.replace(/\.txt$/i,''))}/${encodeURIComponent(c.file)}?t=${Date.now()}`;
+  new Audio(src).play().catch(()=> toast('播放失败，可能该章还没生成'));
+  toast('正在播放：' + c.title);
+}
+
+/* ---------------- 选择 ---------------- */
+function updatePick(){
+  const n = $$('#rows input[type=checkbox]:checked').length;
+  $('#pickInfo').textContent = `已选 ${n} 章`;
+  $('#start').textContent = n ? `开始转换（${n} 章）` : '开始转换';
+}
+$('#selAll').onclick = () => { $$('#rows input[type=checkbox]').forEach(x=>x.checked=true); updatePick(); };
+$('#selNone').onclick = () => { $$('#rows input[type=checkbox]').forEach(x=>x.checked=false); updatePick(); };
+function selectMissing(){
+  $$('#rows input[type=checkbox]').forEach(x => {
+    const c = chapters[parseInt(x.dataset.i)]; x.checked = !(c && c.exists);
+  });
+  updatePick();
+}
+$('#selMissing').onclick = selectMissing;
+$('#applyRange').onclick = () => {
+  if (!chapters.length) return toast('请先选择一本书');
+  const from = Math.max(1, parseInt($('#fromCh').value) || 1);
+  const to = Math.min(chapters.length, parseInt($('#toCh').value) || chapters.length);
+  if (from > to) return toast('起始章不能大于结束章');
+  $$('#rows input[type=checkbox]').forEach(x => {
+    const n = parseInt(x.dataset.i) + 1; x.checked = n >= from && n <= to;
+  });
+  updatePick();
+  document.querySelector(`.row[data-i="${from-1}"]`)?.scrollIntoView({block:'center'});
+  toast(`已勾选第 ${from} 至 ${to} 章`);
+};
+$('#refresh').onclick = async () => { await loadBooks(); if (currentBook) selectBook(currentBook); toast('已刷新'); };
+
+/* ---------------- 角色配音 ---------------- */
+async function loadCast(force){
+  if (!currentBook) return;
+  $('#castSummary').textContent = '正在识别角色…';
+  try{
+    const d = await (await fetch(`/api/cast?name=${encodeURIComponent(currentBook.name)}${force?'&refresh=1':''}`)).json();
+    cast = d;
+    updateCastSummary();
+    renderCast();
+  }catch(e){ $('#castSummary').textContent = '角色识别失败'; }
+}
+function updateCastSummary(){
+  if (!cast) return;
+  const n = cast.characters.length;
+  const locked = cast.characters.filter(c => c.locked).length;
+  $('#castSummary').innerHTML = `<b>已识别 ${n}</b> 个角色${locked ? `，其中 ${locked} 个已自定义` : ''}`;
+  $('#castSub').textContent = `共 ${n} 个角色 · 更新于 ${cast.updated || ''}`;
+}
+function renderCast(){
+  if (!cast) return;
+  $('#narrVoice').innerHTML = voices.map(v =>
+    `<option value="${v.id}" ${v.id===cast.narration_voice?'selected':''}>${escapeHtml(v.label)}</option>`).join('');
+  $('#unknownVoice').innerHTML = voices.map(v =>
+    `<option value="${v.id}" ${v.id===cast.unknown_voice?'selected':''}>${escapeHtml(v.label)}</option>`).join('');
+  const rows = cast.characters.map((c, i) => `
+    <tr data-i="${i}" class="${c.ignored?'row-ignored':''}">
+      <td class="c-name">${escapeHtml(c.name)}${c.locked?'<span class="lock">●</span>':''}</td>
+      <td><select class="c-g">${['男','女','未知'].map(g=>`<option ${g===c.gender?'selected':''}>${g}</option>`).join('')}</select></td>
+      <td>${voiceSelect(c.voice, 'c-v')}</td>
+      <td class="c-count">${c.count}</td>
+      <td class="c-act">
+        <button class="mini c-play">试听</button>
+        <button class="mini c-ignore ${c.ignored?'on':''}" title="忽略该角色，其台词用未识别音色">${c.ignored?'已忽略':'忽略'}</button>
+      </td>
+    </tr>`).join('');
+  $('#castRows').innerHTML = rows;
+  $('#castRows').onchange = e => {
+    const tr = e.target.closest('tr'); if (!tr || !cast) return;
+    const c = cast.characters[parseInt(tr.dataset.i)];
+    if (e.target.classList.contains('c-g')) { c.gender = e.target.value; autoVoiceFor(c, tr); }
+    if (e.target.classList.contains('c-v')) c.voice = e.target.value;
+    c.locked = true;
+    tr.querySelector('.c-name').innerHTML = escapeHtml(c.name) + '<span class="lock">●</span>';
+    saveCast();
+  };
+  $('#castRows').onclick = e => {
+    const tr = e.target.closest('tr'); if (!tr) return;
+    const c = cast.characters[parseInt(tr.dataset.i)];
+    if (e.target.classList.contains('c-play')){
+      previewVoice(c.voice, `我是${c.name}，这句话用来试听${c.name}的声音。`);
+    }
+    if (e.target.classList.contains('c-ignore')){
+      c.ignored = !c.ignored;
+      e.target.classList.toggle('on', c.ignored);
+      e.target.textContent = c.ignored ? '已忽略' : '忽略';
+      tr.classList.toggle('row-ignored', c.ignored);
+      saveCast();
+    }
+  };
+}
+const MALE_POOL = ['zh-CN-YunxiNeural','zh-CN-YunxiaNeural','zh-CN-YunjianNeural','zh-CN-YunyangNeural'];
+const FEMALE_POOL = ['zh-CN-XiaoxiaoNeural','zh-CN-XiaoyiNeural','zh-CN-liaoning-XiaobeiNeural','zh-CN-shaanxi-XiaoniNeural'];
+function autoVoiceFor(c, tr){
+  const pool = c.gender === '女' ? FEMALE_POOL : MALE_POOL;
+  const used = new Set(cast.characters.filter(x => x !== c && x.gender === c.gender).map(x => x.voice));
+  const pick = pool.find(v => !used.has(v)) || pool[0];
+  c.voice = pick;
+  const sel = tr.querySelector('.c-v'); if (sel) sel.value = pick;
+}
+let saveTimer = null;
+function saveCast(){
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(async () => {
+    if (!cast || !currentBook) return;
+    const body = {
+      book: currentBook.name,
+      narration_voice: $('#narrVoice').value,
+      unknown_voice: $('#unknownVoice').value,
+      characters: cast.characters.map(c => ({name:c.name, gender:c.gender, voice:c.voice, ignored:!!c.ignored}))
+    };
+    try{
+      const d = await (await fetch('/api/cast', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)})).json();
+      cast = d; updateCastSummary();
+    }catch(e){ toast('保存角色配音失败'); }
+  }, 500);
+}
+$('#narrVoice').onchange = () => { if (cast) cast.narration_voice = $('#narrVoice').value; saveCast(); };
+$('#unknownVoice').onchange = () => { if (cast) cast.unknown_voice = $('#unknownVoice').value; saveCast(); };
+$('#recast').onclick = async () => {
+  if (!currentBook) return;
+  if (!confirm('重新识别会重建角色列表，已自定义的音色仍会保留（按角色名记忆）。继续？')) return;
+  await loadCast(true);
+  toast('已重新识别角色');
+};
+$('#openCast').onclick = async () => {
+  if (!currentBook) return toast('请先选择一本书');
+  if (!cast) await loadCast();
+  if (!cast) return;
+  $('#castModal').classList.add('open');
+};
+$$('[data-close]').forEach(btn => btn.onclick = () => $('#'+btn.dataset.close).classList.remove('open'));
+$$('.modal').forEach(m => m.onclick = e => { if (e.target === m) m.classList.remove('open'); });
+
+/* ---------------- 剧本 ---------------- */
+const SPEAKER_COLORS = ['#f0e2d2','#e2ece2','#e3e8f2','#f2e3e8','#eae2f0','#f2ecdd','#dfeef0','#efe4dc'];
+function speakerColor(name){
+  if (name === '旁白') return '#f1eee8';
+  let h = 0; for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) % 997;
+  return SPEAKER_COLORS[h % SPEAKER_COLORS.length];
+}
+async function openScript(i){
+  if (!currentBook) return;
+  $('#scriptBody').innerHTML = '<div class="empty">正在生成剧本…</div>';
+  $('#scriptTitle').textContent = chapters[i] ? chapters[i].title : '剧本';
+  $('#scriptModal').classList.add('open');
+  try{
+    const d = await (await fetch(`/api/script?name=${encodeURIComponent(currentBook.name)}&index=${i}`)).json();
+    const lines = d.lines || [];
+    const dialog = lines.filter(l => l.speaker !== '旁白').length;
+    $('#scriptSub').textContent = `${lines.length} 条 · 对白 ${dialog} 条 · 角色 ${d.speakers.filter(s=>s!=='旁白').length} 个`;
+    const voiceName = id => (voices.find(v => v.id === id) || {}).label || id;
+    $('#scriptBody').innerHTML = `
+      <div class="stage-note">按时间顺序排列：灰色为旁白，彩色为角色对白（标签里是分配到的音色）。</div>` +
+      lines.map(l => `
+        <div class="script-line ${l.speaker === '旁白' ? 'narr' : ''}">
+          <span class="tag" style="background:${speakerColor(l.speaker)}" title="${escapeHtml(voiceName(l.voice))}">${escapeHtml(l.speaker)}</span>
+          <p>${escapeHtml(l.text)}</p>
+        </div>`).join('');
+    $('#exportScript').href = `/api/script/export?name=${encodeURIComponent(currentBook.name)}&index=${i}`;
+    const lrcFile = (chapters[i] ? chapters[i].file : '').replace(/\.mp3$/i, '.lrc');
+    const lrcLink = $('#downloadLrc');
+    if (chapters[i] && chapters[i].lrc && lrcFile){
+      lrcLink.href = `/audio/${encodeURIComponent(currentBook.name.replace(/\.txt$/i,''))}/${encodeURIComponent(lrcFile)}`;
+      lrcLink.classList.remove('off');
+      lrcLink.textContent = '下载 LRC 字幕';
+    } else {
+      lrcLink.href = '#';
+      lrcLink.classList.add('off');
+      lrcLink.textContent = '暂无 LRC（未生成）';
+    }
+  }catch(e){ $('#scriptBody').innerHTML = '<div class="empty">生成失败：'+e+'</div>'; }
+}
+
+/* ---------------- 试听 ---------------- */
+function previewVoice(voiceId, text){
+  const q = new URLSearchParams({ voice: voiceId, rate: sign($('#rate').value), text });
+  new Audio('/api/preview?' + q.toString()).play().catch(e => toast('试听失败：' + e.message));
+}
+$('#preview').onclick = () => {
+  const on = $('#multiVoice').checked;
+  if (on && cast){
+    previewVoice(cast.narration_voice, '旁白试听：山风穿过树林，远处传来一声犬吠。');
+  } else {
+    previewVoice($('#voice').value, '这是试听效果，故事，就从这里开始讲起。');
+  }
+};
+
+/* ---------------- 开始 / 停止 ---------------- */
+$('#start').onclick = async () => {
+  if (!currentBook) return toast('请先选择一本书');
+  const picked = $$('#rows input[type=checkbox]:checked').map(x=>parseInt(x.dataset.i));
+  if (!picked.length) return toast('请至少勾选一章');
+  const body = {
+    book: currentBook.name, indices: picked,
+    voice: $('#voice').value,
+    rate: sign($('#rate').value), volume: sign($('#volume').value),
+    pitch: (parseInt($('#pitch').value) >= 0 ? '+' : '') + $('#pitch').value + 'Hz',
+    only_missing: $('#onlyMissing').checked,
+    multi_voice: $('#multiVoice').checked,
+    lrc: $('#lrcChk').checked,
+  };
+  const r = await fetch('/api/start', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)});
+  const d = await r.json().catch(()=>({}));
+  if (!r.ok) return toast(d.detail || '启动失败');
+  state.running = true;
+  $('#start').disabled = true; $('#stop').disabled = false;
+  $('#topStatus').textContent = '转换中'; $('#dot').classList.add('on');
+  toast(`已开始，共 ${d.count} 章${body.multi_voice ? '（多角色配音）' : ''}`);
+  startPolling();
+};
+$('#stop').onclick = async () => { await fetch('/api/stop', {method:'POST'}); $('#topStatus').textContent = '正在停止…'; };
+$('#openDir').onclick = async () => {
+  if (!currentBook) return toast('请先选择一本书');
+  await fetch('/api/open?name=' + encodeURIComponent(currentBook.name));
+};
+
+function startPolling(){ if (!polling){ polling = setInterval(poll, 900); poll(); } }
+async function poll(){
+  try{
+    const s = await (await fetch('/api/status')).json();
+    const pct = s.total ? Math.round(s.done/s.total*100) : 0;
+    $('#progBar').style.width = pct + '%';
+    $('#progText').textContent = s.message || '等待开始';
+    $('#progStat').textContent = s.total
+      ? `${s.done}/${s.total} 章 · ${pct}%` + (s.failed ? ` · 失败 ${s.failed}` : '') + (s.elapsed ? ` · 用时 ${fmtClock(s.elapsed)}` : '')
+      : '';
+    (s.finished || []).forEach(f => setRowStatus(f.index, f.status));
+    if (s.running && s.current && s.current.length){
+      const m = s.current[0].match(/^(\d{4})_/);
+      if (m) setRowStatus(parseInt(m[1]) - 1, 'running');
+    }
+    $('#errLine').textContent = (s.errors && s.errors.length)
+      ? '失败章节：' + s.errors.slice(-3).map(e => `${e.title}（${e.error}）`).join('；') : '';
+    if (!s.running && state.running){
+      state.running = false;
+      $('#start').disabled = false; $('#stop').disabled = true;
+      $('#topStatus').textContent = s.message || '就绪';
+      $('#dot').classList.remove('on');
+      clearInterval(polling); polling = null;
+      chapters.forEach(c => {
+        if (statusMap.get(c.index) === 'ok') { c.exists = true; if ($('#lrcChk').checked) c.lrc = true; }
+      });
+      const touch = $$('.row').length;
+      if (touch && currentBook) {
+        chapters.forEach(c => {
+          const row = document.querySelector(`.row[data-i="${c.index}"]`);
+          if (row && c.exists) row.querySelector('.play').classList.remove('off');
+        });
+      }
+      loadBooks();
+      if (s.failed) toast(`完成，有 ${s.failed} 章失败`); else toast('转换完成');
+    }
+  }catch(e){}
+}
+
+(async function init(){
+  await loadVoices();
+  await loadBooks();
+  const first = books.find(b => b.chapters);
+  if (first) selectBook(first);
+  syncMultiMode();
+  const s = await (await fetch('/api/status')).json().catch(()=>({}));
+  if (s && s.running){
+    state.running = true; $('#topStatus').textContent = '转换中'; $('#dot').classList.add('on');
+    $('#start').disabled = true; $('#stop').disabled = false; startPolling();
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+# 小说原文（版权归原作者，不纳入版本库）
+/*.txt
+
+# 生成的音频与字幕
+audio/
+
+# Python 缓存
+__pycache__/
+*.pyc
+
+# 本地截图/临时文件
+.screenshots/
